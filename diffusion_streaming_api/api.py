@@ -16,8 +16,7 @@ from diffusion_streaming_api.routers.latent_diffusion_router import (
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-  # Load the model at container start, off the event loop, so the server
-  # can answer the Lambda adapter's readiness check while it loads.
+  # Load in the background so the Lambda readiness check is not blocked.
   load_tasks = [
     asyncio.create_task(asyncio.to_thread(loader))
     for loader in (get_inference, get_latent_inference)

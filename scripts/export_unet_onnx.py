@@ -1,13 +1,6 @@
-"""Export the UNet of a latent diffusion checkpoint to ONNX for the API.
+"""Export the UNet (EMA weights) of a latent diffusion checkpoint to ONNX.
 
-The API runs the UNet with ONNX Runtime, which fuses the graph and is faster
-than eager PyTorch on CPU. The batch size is fixed to one image, which is what
-the streaming route generates.
-
-    python scripts/export_unet_onnx.py <checkpoint.pt> <unet.onnx>
-
-The checkpoint needs its EMA weights, so export before stripping it with
-`trim_checkpoint.py --metadata-only`.
+python scripts/export_unet_onnx.py <checkpoint.pt> <unet.onnx>
 """
 
 import argparse

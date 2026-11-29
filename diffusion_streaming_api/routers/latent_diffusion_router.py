@@ -31,14 +31,9 @@ AUTOENCODER_FILE_PATH = os.environ.get(
 )
 UNET_FILE_PATH = os.environ.get("LATENT_UNET_FILE_PATH", "latent_unet.onnx")
 
-# Sampling settings (`diffusion-models infer steps=... eta=1.0`). They are fixed
-# because the diffuser is shared by all requests. Time grows linearly with the
-# steps.
+# Fixed, as the diffuser is shared by all requests.
 NUMBER_OF_STEPS = 200
 ETA = 1.0
-# Decoding the latents is a significant part of a step's cost, so only about
-# `NUMBER_OF_PREVIEWS` evenly spaced steps (and always the last) are decoded and
-# streamed, however many steps are run.
 NUMBER_OF_PREVIEWS = 10
 
 
@@ -47,7 +42,7 @@ _inference_lock = Lock()
 
 
 def get_inference() -> DiffusionInference:
-  """Load the model once per container and reuse it across requests."""
+  """Load the model once per container."""
   global _inference
   with _inference_lock:
     if _inference is None:
@@ -63,18 +58,13 @@ def _load_inference() -> DiffusionInference:
     raise ValueError(
       f"{CHECKPOINT_FILE_PATH} is not a latent diffusion checkpoint."
     )
-  # The checkpoint carries the resolved config of the training run, so the
-  # diffuser and beta scheduler are rebuilt exactly as they were trained.
   config = load_config(checkpoint.config_yaml)
   diffuser = instantiate(config.diffuser)
   diffuser.number_of_steps = NUMBER_OF_STEPS
   diffuser.eta = ETA
-  # The UNet (EMA weights) was exported to ONNX, so the checkpoint's own weights
-  # are not needed.
   model = OnnxDiffusionModel(UNET_FILE_PATH, diffuser)
 
-  # The config points at the autoencoder of the training machine, so load it
-  # from the file shipped alongside the checkpoint instead.
+  # The config's autoencoder path only exists on the training machine.
   autoencoder = BaseAutoencoder.load(AUTOENCODER_FILE_PATH, map_location="cpu")
   autoencoder.eval()
   normalization = LatentNormalization(
@@ -99,7 +89,6 @@ def _load_inference() -> DiffusionInference:
   return DiffusionInference(
     model=model,
     reverse_transforms=reverse_transforms,
-    # The model denoises latents, which `decode` turns into images.
     image_shape=(checkpoint.image_channels, config.image_size),
     device="cpu",
     decode=decode,
@@ -108,12 +97,7 @@ def _load_inference() -> DiffusionInference:
 
 @torch.no_grad()
 def _denoise(inference: DiffusionInference) -> Generator:
-  """Denoise one image, yielding about `NUMBER_OF_PREVIEWS` decoded previews.
-
-  This is `DiffusionInference.get_generator` without the decode on every step.
-  It also passes the diffuser's `eta` on: `get_generator` does not, so it
-  always samples with eta=0.
-  """
+  """Like `get_generator`, but only decoding a few preview steps."""
   diffuser = inference.model.diffuser
   images = torch.randn(
     (1, inference.image_channels, inference.image_size, inference.image_size),
@@ -132,7 +116,6 @@ def _denoise(inference: DiffusionInference) -> Generator:
 
 
 async def get_generator() -> Generator:
-  # Generators are single use, so build a fresh one per request.
   inference = await asyncio.to_thread(get_inference)
   return _denoise(inference)
 
@@ -141,12 +124,7 @@ async def get_generator() -> Generator:
 async def generate_new_image(
   generator: Annotated[Generator, Depends(get_generator)],
 ):
-  """Stream the denoising of a single image as JPEG previews.
-
-  About `NUMBER_OF_PREVIEWS` previews are decoded along the way, the last one
-  being the final image. The steps run in a worker thread to keep the server
-  responsive.
-  """
+  """Stream the denoising of an image as JPEG previews."""
 
   async def image_to_io():
     async for image in iterate_in_threadpool(generator):
