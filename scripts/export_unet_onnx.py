@@ -12,6 +12,7 @@ from hydra.utils import instantiate
 
 from diffusion_streaming_api.utils.checkpoint import load_config
 from diffusion_streaming_api.utils.onnx_model import INPUT_NAMES
+from diffusion_streaming_api.utils.onnx_model import LABELS_NAME
 from diffusion_streaming_api.utils.onnx_model import OUTPUT_NAME
 
 
@@ -28,12 +29,22 @@ def export(checkpoint_path: pathlib.Path, destination: pathlib.Path) -> None:
     1, checkpoint.image_channels, config.image_size, config.image_size
   )
   timestep = torch.zeros(1, dtype=torch.int64)
+  inputs = (images, timestep)
+  input_names = list(INPUT_NAMES)
+  dynamic_axes = None
+  number_of_attributes = getattr(model, "num_attributes", None)
+  if number_of_attributes is not None:
+    inputs += (torch.zeros(1, number_of_attributes),)
+    input_names.append(LABELS_NAME)
+    dynamic_axes = {name: {0: "batch"} for name in [*input_names, OUTPUT_NAME]}
+
   with torch.no_grad():
     torch.onnx.export(
       model,
-      (images, timestep),
+      inputs,
       str(destination),
-      input_names=list(INPUT_NAMES),
+      input_names=input_names,
+      dynamic_axes=dynamic_axes,
       output_names=[OUTPUT_NAME],
       opset_version=17,
       dynamo=False,

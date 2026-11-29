@@ -5,6 +5,7 @@ import torch
 
 
 INPUT_NAMES = ("images", "timestep")
+LABELS_NAME = "labels"
 OUTPUT_NAME = "noise"
 
 # Lambda allocates one vCPU per 1769 MB.
@@ -37,6 +38,9 @@ class OnnxDiffusionModel:
     self.session = onnxruntime.InferenceSession(
       path, options, providers=["CPUExecutionProvider"]
     )
+    self.is_conditional = LABELS_NAME in {
+      model_input.name for model_input in self.session.get_inputs()
+    }
     self.diffuser = diffuser
 
   def __call__(
@@ -45,10 +49,14 @@ class OnnxDiffusionModel:
     timestep: torch.Tensor,
     labels: torch.Tensor | None = None,
   ) -> torch.Tensor:
-    (noise,) = self.session.run(
-      [OUTPUT_NAME],
-      {INPUT_NAMES[0]: images.numpy(), INPUT_NAMES[1]: timestep.numpy()},
-    )
+    inputs = {INPUT_NAMES[0]: images.numpy(), INPUT_NAMES[1]: timestep.numpy()}
+    if self.is_conditional:
+      if labels is None:
+        raise ValueError("This UNet is conditional: pass labels.")
+      inputs[LABELS_NAME] = labels.float().numpy()
+    elif labels is not None:
+      raise ValueError("This UNet is unconditional: it takes no labels.")
+    (noise,) = self.session.run([OUTPUT_NAME], inputs)
     return torch.from_numpy(noise)
 
   def to(self, device: str = "cpu") -> "OnnxDiffusionModel":

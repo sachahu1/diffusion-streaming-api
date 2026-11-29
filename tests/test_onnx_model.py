@@ -2,6 +2,7 @@ import pytest
 import torch
 
 from diffusion_streaming_api.utils.onnx_model import INPUT_NAMES
+from diffusion_streaming_api.utils.onnx_model import LABELS_NAME
 from diffusion_streaming_api.utils.onnx_model import OUTPUT_NAME
 from diffusion_streaming_api.utils.onnx_model import OnnxDiffusionModel
 from diffusion_streaming_api.utils.onnx_model import number_of_threads
@@ -84,3 +85,36 @@ def test_threads_can_be_overridden(four_cpus, monkeypatch):
   monkeypatch.setenv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "3008")
   monkeypatch.setenv("ONNX_NUM_THREADS", "3")
   assert number_of_threads() == 3
+
+
+class _TinyConditionalUnet(_TinyUnet):
+  def forward(self, images, timestep, labels):
+    return super().forward(images, timestep) + labels.sum(1).reshape(
+      -1, 1, 1, 1
+    )
+
+
+def test_conditional_unet_takes_labels_for_any_batch_size(tmp_path):
+  model = _TinyConditionalUnet().eval()
+  path = str(tmp_path / "conditional.onnx")
+  names = [*INPUT_NAMES, LABELS_NAME]
+  torch.onnx.export(
+    model,
+    (
+      torch.randn(1, 4, 8, 8),
+      torch.zeros(1, dtype=torch.int64),
+      torch.ones(1, 3),
+    ),
+    path,
+    input_names=names,
+    output_names=[OUTPUT_NAME],
+    dynamic_axes={name: {0: "batch"} for name in [*names, OUTPUT_NAME]},
+    opset_version=17,
+    dynamo=False,
+  )
+  onnx_model = OnnxDiffusionModel(path, diffuser=object())
+  inputs = (torch.randn(2, 4, 8, 8), torch.tensor([3, 4]), torch.ones(2, 3))
+  with torch.no_grad():
+    torch.testing.assert_close(onnx_model(*inputs), model(*inputs))
+  with pytest.raises(ValueError, match="labels"):
+    onnx_model(*inputs[:2])
