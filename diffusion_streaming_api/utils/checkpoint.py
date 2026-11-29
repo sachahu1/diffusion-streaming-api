@@ -2,8 +2,7 @@ from omegaconf import DictConfig
 from omegaconf import OmegaConf
 
 
-# Checkpoints saved before the framework was reorganised embed `_target_`
-# paths that no longer exist. Longest prefixes first.
+# Module paths of older checkpoints, longest prefixes first.
 _LEGACY_TARGETS = (
   (
     "diffusion_models.gaussian_diffusion.",
@@ -15,17 +14,7 @@ _LEGACY_TARGETS = (
 
 
 def load_config(config_yaml: str | None) -> DictConfig:
-  """Rebuild the training config embedded in a checkpoint.
-
-  Args:
-    config_yaml: The ``config_yaml`` of a checkpoint.
-
-  Returns:
-    The config, with legacy `_target_` module paths mapped to the current ones.
-
-  Raises:
-    ValueError: If the checkpoint has no embedded config.
-  """
+  """Rebuild the training config embedded in a checkpoint."""
   if config_yaml is None:
     raise ValueError(
       "The checkpoint has no embedded config, so the model cannot be rebuilt."

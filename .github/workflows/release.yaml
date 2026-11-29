@@ -80,6 +80,8 @@ jobs:
       LATENT_WEIGHTS_URI: s3://sachahu.com/model-weights/latent_checkpoint.pt
       LATENT_AUTOENCODER_URI: s3://sachahu.com/model-weights/latent_autoencoder.pt
       LATENT_UNET_URI: s3://sachahu.com/model-weights/latent_unet.onnx
+      CONDITIONAL_LATENT_WEIGHTS_URI: s3://sachahu.com/model-weights/conditional_latent_checkpoint.pt
+      CONDITIONAL_LATENT_UNET_URI: s3://sachahu.com/model-weights/conditional_latent_unet.onnx
       LAMBDA_FUNCTION_NAME: ${{ vars.LAMBDA_FUNCTION_NAME }}
       IMAGE_TAG: v${{ needs.release.outputs.version }}
     steps:
@@ -102,6 +104,8 @@ jobs:
           aws s3 cp "$LATENT_WEIGHTS_URI" latent_checkpoint.pt
           aws s3 cp "$LATENT_AUTOENCODER_URI" latent_autoencoder.pt
           aws s3 cp "$LATENT_UNET_URI" latent_unet.onnx
+          aws s3 cp "$CONDITIONAL_LATENT_WEIGHTS_URI" conditional_latent_checkpoint.pt
+          aws s3 cp "$CONDITIONAL_LATENT_UNET_URI" conditional_latent_unet.onnx
 
       - name: Log in to ECR
         uses: aws-actions/amazon-ecr-login@v2
