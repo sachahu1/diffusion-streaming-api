@@ -4,6 +4,7 @@ import torch
 from diffusion_streaming_api.utils.onnx_model import INPUT_NAMES
 from diffusion_streaming_api.utils.onnx_model import OUTPUT_NAME
 from diffusion_streaming_api.utils.onnx_model import OnnxDiffusionModel
+from diffusion_streaming_api.utils.onnx_model import number_of_threads
 
 
 class _TinyUnet(torch.nn.Module):
@@ -56,3 +57,30 @@ def test_refuses_other_devices(exported):
   _, path = exported
   with pytest.raises(ValueError):
     OnnxDiffusionModel(path, object()).to("cuda")
+
+
+@pytest.fixture
+def four_cpus(monkeypatch):
+  monkeypatch.delenv("ONNX_NUM_THREADS", raising=False)
+  monkeypatch.delenv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", raising=False)
+  monkeypatch.setattr("os.sched_getaffinity", lambda _: {0, 1, 2, 3})
+
+
+def test_threads_default_to_the_usable_cpus(four_cpus):
+  assert number_of_threads() == 4
+
+
+@pytest.mark.parametrize(
+  ("memory", "expected"), [("1769", 1), ("3008", 2), ("5308", 3), ("10240", 4)]
+)
+def test_threads_follow_the_lambda_memory(
+  four_cpus, monkeypatch, memory, expected
+):
+  monkeypatch.setenv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", memory)
+  assert number_of_threads() == expected
+
+
+def test_threads_can_be_overridden(four_cpus, monkeypatch):
+  monkeypatch.setenv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "3008")
+  monkeypatch.setenv("ONNX_NUM_THREADS", "3")
+  assert number_of_threads() == 3

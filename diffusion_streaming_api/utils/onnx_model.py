@@ -7,6 +7,21 @@ import torch
 INPUT_NAMES = ("images", "timestep")
 OUTPUT_NAME = "noise"
 
+# Lambda allocates one vCPU per 1769 MB.
+LAMBDA_MB_PER_VCPU = 1769
+
+
+def number_of_threads() -> int:
+  """UNet threads: `ONNX_NUM_THREADS`, else the CPUs usable on this host."""
+  override = os.environ.get("ONNX_NUM_THREADS")
+  if override:
+    return int(override)
+  threads = len(os.sched_getaffinity(0))
+  memory = os.environ.get("AWS_LAMBDA_FUNCTION_MEMORY_SIZE")
+  if memory:
+    threads = min(threads, round(int(memory) / LAMBDA_MB_PER_VCPU))
+  return max(1, threads)
+
 
 class OnnxDiffusionModel:
   """A `BaseDiffusionModel` stand-in running the UNet with ONNX Runtime."""
@@ -18,7 +33,7 @@ class OnnxDiffusionModel:
     )
     options.inter_op_num_threads = 1
     # By default ONNX Runtime ignores the process CPU affinity.
-    options.intra_op_num_threads = len(os.sched_getaffinity(0))
+    options.intra_op_num_threads = number_of_threads()
     self.session = onnxruntime.InferenceSession(
       path, options, providers=["CPUExecutionProvider"]
     )
