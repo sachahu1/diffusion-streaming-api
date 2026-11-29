@@ -1,13 +1,6 @@
-"""Export the UNet of a latent diffusion checkpoint to ONNX for the API.
+"""Export the UNet (EMA weights) of a latent diffusion checkpoint to ONNX.
 
-The API runs the UNet with ONNX Runtime, which fuses the graph and is faster
-than eager PyTorch on CPU. The batch size is fixed to one image, which is what
-the streaming route generates.
-
-    python scripts/export_unet_onnx.py <checkpoint.pt> <unet.onnx>
-
-The checkpoint needs its EMA weights, so export before stripping it with
-`trim_checkpoint.py --metadata-only`.
+python scripts/export_unet_onnx.py <checkpoint.pt> <unet.onnx>
 """
 
 import argparse
@@ -19,6 +12,7 @@ from hydra.utils import instantiate
 
 from diffusion_streaming_api.utils.checkpoint import load_config
 from diffusion_streaming_api.utils.onnx_model import INPUT_NAMES
+from diffusion_streaming_api.utils.onnx_model import LABELS_NAME
 from diffusion_streaming_api.utils.onnx_model import OUTPUT_NAME
 
 
@@ -35,12 +29,22 @@ def export(checkpoint_path: pathlib.Path, destination: pathlib.Path) -> None:
     1, checkpoint.image_channels, config.image_size, config.image_size
   )
   timestep = torch.zeros(1, dtype=torch.int64)
+  inputs = (images, timestep)
+  input_names = list(INPUT_NAMES)
+  dynamic_axes = None
+  number_of_attributes = getattr(model, "num_attributes", None)
+  if number_of_attributes is not None:
+    inputs += (torch.zeros(1, number_of_attributes),)
+    input_names.append(LABELS_NAME)
+    dynamic_axes = {name: {0: "batch"} for name in [*input_names, OUTPUT_NAME]}
+
   with torch.no_grad():
     torch.onnx.export(
       model,
-      (images, timestep),
+      inputs,
       str(destination),
-      input_names=list(INPUT_NAMES),
+      input_names=input_names,
+      dynamic_axes=dynamic_axes,
       output_names=[OUTPUT_NAME],
       opset_version=17,
       dynamo=False,

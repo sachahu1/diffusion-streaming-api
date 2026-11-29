@@ -2,6 +2,48 @@
 
 <!-- version list -->
 
+## v0.3.0-rc.1 (2026-11-29)
+
+### Bug Fixes
+
+- **infra**: Forward query strings through CloudFront
+  ([`02b74fd`](https://github.com/sachahu1/diffusion-streaming-api/commit/02b74fd99f4f4e6a9e1871b2600180371d156269))
+
+### Build System
+
+- Ship the conditional model files
+  ([`93cae60`](https://github.com/sachahu1/diffusion-streaming-api/commit/93cae608ce5d71bcd49a4cb237d485cc02c91a57))
+
+- **deps**: Require diffusion-model-framework 1.2.0
+  ([`8a5e558`](https://github.com/sachahu1/diffusion-streaming-api/commit/8a5e558742fed2ef570c015fdc99715b81a22d7b))
+
+### Chores
+
+- Trim verbose comments
+  ([`41d31b6`](https://github.com/sachahu1/diffusion-streaming-api/commit/41d31b6e8af16cdf0a6e26e87f30d219cc4cf458))
+
+### Features
+
+- Add a conditional latent diffusion route
+  ([`19d2076`](https://github.com/sachahu1/diffusion-streaming-api/commit/19d2076bdb6177b66f9f5ee915aa418b5213ec3e))
+
+- Export and run conditional UNets
+  ([`4054d90`](https://github.com/sachahu1/diffusion-streaming-api/commit/4054d902c4f651ecee73eebf640bb5834e3ea35c))
+
+- **scripts**: Resolve autoencoder configs when trimming
+  ([`c6eb79e`](https://github.com/sachahu1/diffusion-streaming-api/commit/c6eb79e3516b9c3218ed345394306fe9b974fa5b))
+
+### Performance Improvements
+
+- Size the ONNX thread pool from the Lambda memory
+  ([`945ef2b`](https://github.com/sachahu1/diffusion-streaming-api/commit/945ef2b8ec726416a43866ee5c2a553ce1e3c93b))
+
+### Refactoring
+
+- Share latent model loading and sampling
+  ([`1e5cfd5`](https://github.com/sachahu1/diffusion-streaming-api/commit/1e5cfd5222a2b2f2939f26999a75d0903b002869))
+
+
 ## v0.2.0 (2026-11-25)
 
 

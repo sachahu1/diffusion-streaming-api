@@ -242,7 +242,7 @@ wheels = [
 
 [[package]]
 name = "diffusion-model-framework"
-version = "1.2.0rc2"
+version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -255,9 +255,9 @@ dependencies = [
     { name = "torchvision", version = "0.20.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux')" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ab/56/748ce30f77d92d198cc78280fad7d7074afbdc70e9c1fcedf8c8de955b0a/diffusion_model_framework-1.2.0rc2.tar.gz", hash = "sha256:6a2bf802e3856ae95e7f0cce8cd9ea60b24e5cb80bcf68f0c36a374f6a703263", size = 47131529, upload-time = "2026-11-24T20:23:31.267Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2e/df/4ccaa54f94626c1b07e1298b67a0644862fab0e02b4b50d05d6d0b743b7a/diffusion_model_framework-1.2.0.tar.gz", hash = "sha256:5af1d06c761b9da1bd3952f6c3cbc6231623047a986c460009f095acbfcba79c", size = 47140651, upload-time = "2026-11-29T20:56:07.487Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/df/f3/b1f8925bee1e410395e2a7137aded655f6698220293a45d984d659624634/diffusion_model_framework-1.2.0rc2-py3-none-any.whl", hash = "sha256:8ae857a4e7a5ad7f081a280f3fe5836e1041a005e359ccf7e9dfde4d98b5d717", size = 128038, upload-time = "2026-11-24T20:23:28.827Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/dd/2e9a425d9d68ee5f7d3b1080de8c37eb17924502ee005162f55c8d23bb65/diffusion_model_framework-1.2.0-py3-none-any.whl", hash = "sha256:39503b5834d2b587757e94cea178923a778aba8201b82750505efb1f0b09f958", size = 136069, upload-time = "2026-11-29T20:56:05.344Z" },
 ]
 
 [package.optional-dependencies]
@@ -269,7 +269,7 @@ inference = [
 
 [[package]]
 name = "diffusion-streaming-api"
-version = "0.2.0"
+version = "0.3.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "diffusion-model-framework", extra = ["inference"] },
@@ -306,7 +306,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "diffusion-model-framework", extras = ["inference"], specifier = ">=1.2.0rc2,<2" },
+    { name = "diffusion-model-framework", extras = ["inference"], specifier = ">=1.2.0,<2" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115.4,<0.116" },
     { name = "onnxruntime", specifier = ">=1.20,<2" },
     { name = "pillow", specifier = ">=11.0.0,<12" },

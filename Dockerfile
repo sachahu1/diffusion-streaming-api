@@ -86,5 +86,7 @@ COPY new_checkpoint.pt $work_dir/new_checkpoint.pt
 COPY latent_checkpoint.pt $work_dir/latent_checkpoint.pt
 COPY latent_unet.onnx $work_dir/latent_unet.onnx
 COPY latent_autoencoder.pt $work_dir/latent_autoencoder.pt
+COPY conditional_latent_checkpoint.pt $work_dir/conditional_latent_checkpoint.pt
+COPY conditional_latent_unet.onnx $work_dir/conditional_latent_unet.onnx
 
 CMD ["run_diffusion_streaming_api"]

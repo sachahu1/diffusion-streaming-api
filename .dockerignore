@@ -11,3 +11,5 @@
 !latent_checkpoint.pt
 !latent_unet.onnx
 !latent_autoencoder.pt
+!conditional_latent_checkpoint.pt
+!conditional_latent_unet.onnx
